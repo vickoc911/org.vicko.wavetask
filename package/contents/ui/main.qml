@@ -204,6 +204,16 @@ PlasmoidItem {
       return false;
   }
 
+  onIsZoomActiveChanged: {
+      if (!isZoomActive) {
+          // Clicking or updating an icon while hovered publishes its zoomed
+          // width/offset; republish once zoom settles so shortcut-triggered
+          // minimizes target the unzoomed icon rect instead of stale geometry.
+          Qt.callLater(tasks.republishAllIconGeometries);
+          zoomGeometrySettleTimer.restart();
+      }
+  }
+
     Plasmoid.onUserConfiguringChanged: {
         if (Plasmoid.userConfiguring && groupDialog !== null) {
             groupDialog.visible = false;
@@ -294,6 +304,15 @@ PlasmoidItem {
             const task = taskItems[i];
             if (task) {
                 publishIconGeometry(task, tasksModel.makeModelIndex(task.index));
+            }
+        }
+    }
+
+    function republishAllIconGeometries(): void {
+        for (let i = 0; i < taskRepeater.count; ++i) {
+            const task = taskRepeater.itemAt(i) as Task;
+            if (task) {
+                publishIconGeometry(task, tasksModel.makeModelIndex(i));
             }
         }
     }
@@ -433,6 +452,13 @@ PlasmoidItem {
         id: effectWatcher
         busType: DBus.BusType.Session
         watchedService: "org.kde.KWin.Effect.WindowView1"
+    }
+
+    Timer {
+        id: zoomGeometrySettleTimer
+        interval: 250
+        repeat: false
+        onTriggered: tasks.republishAllIconGeometries()
     }
 
     readonly property Component taskInitComponent: Component {
