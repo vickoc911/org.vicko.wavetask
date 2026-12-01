@@ -275,16 +275,25 @@ PlasmoidItem {
         return DBus.SessionBus.asyncCall({service: "org.kde.KWin.Effect.WindowView1", path: "/org/kde/KWin/Effect/WindowView1", iface: "org.kde.KWin.Effect.WindowView1", member: "activate", arguments: [winIds.map(s => String(s))], signature: "(as)"});
     }
 
+    function publishIconGeometry(task: Task, modelIndex: var): void {
+        if (!task || !task.model || task.model.IsLauncher || task.model.IsStartup) {
+            return;
+        }
+        const idx = (modelIndex !== undefined && modelIndex !== null) ? modelIndex : task.modelIndex();
+        // On horizontal docks publish the icon box (it follows the zoom) rather
+        // than the full slot, whose top edge sits in the dock padding above the icon.
+        const geometryItem = (!tasks.vertical && task.iconFrame) ? task.iconFrame : task;
+        tasksModel.requestPublishDelegateGeometry(idx, backend.globalRect(geometryItem), geometryItem);
+    }
+
     function publishIconGeometries(taskItems: /*list<Item>*/var): void {
         if (TaskTools.taskManagerInstanceCount >= 2) {
             return;
         }
         for (let i = 0; i < taskItems.length - 1; ++i) {
             const task = taskItems[i];
-
-            if (!task.model.IsLauncher && !task.model.IsStartup) {
-                tasksModel.requestPublishDelegateGeometry(tasksModel.makeModelIndex(task.index),
-                    backend.globalRect(task), task);
+            if (task) {
+                publishIconGeometry(task, tasksModel.makeModelIndex(task.index));
             }
         }
     }
@@ -434,7 +443,7 @@ PlasmoidItem {
             onTriggered: {
                 const task = parent as Task;
                 if (task) {
-                    tasks.tasksModel.requestPublishDelegateGeometry(task.modelIndex(), tasks.backend.globalRect(task), task);
+                    tasks.publishIconGeometry(task);
                 }
                 destroy();
             }
