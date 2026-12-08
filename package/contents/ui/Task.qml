@@ -97,6 +97,9 @@ PlasmaCore.ToolTipArea {
     property bool isHovered: false
 
     property Item dockRef: null // Esto recibirá el 'dockMouseArea' de main.qml
+    // The icon box (follows zoom), published as the minimize target instead of
+    // the whole slot so effects land on the icon rather than the dock padding.
+    readonly property Item iconFrame: frame
 
     readonly property real _baseSize: Plasmoid.configuration.iconSize
     readonly property real _sigma: _baseSize * Plasmoid.configuration.amplitud
@@ -223,7 +226,7 @@ PlasmaCore.ToolTipArea {
 
     onChildCountChanged: {
         if (TaskTools.taskManagerInstanceCount < 2 && childCount > previousChildCount) {
-            tasksModel.requestPublishDelegateGeometry(modelIndex(), backend.globalRect(task), task);
+            tasksRoot.publishIconGeometry(task);
         }
 
         previousChildCount = childCount;
